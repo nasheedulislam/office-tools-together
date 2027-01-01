@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office Tools Together</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#f4f1ea;color:#222}
+button{font:inherit;cursor:pointer}
+input,textarea,select{font:inherit}
+.hide{display:none!important}
+/* login */
+#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:1px solid #e5ded2;border-radius:16px;padding:32px;width:380px;max-width:100%}
+.logo{width:52px;height:52px;border-radius:16px;background:#f2762e;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+h1{font-size:24px}.tag{color:#777;font-size:14px;margin:6px 0 24px}
+label{font-size:13px;font-weight:600;display:block;margin:14px 0 6px}
+.field{width:100%;padding:12px 14px;border:1px solid #ddd5c6;border-radius:16px;background:#fbf9f5}
+.btn{width:100%;padding:13px;border:0;border-radius:16px;background:#f2762e;color:#fff;font-weight:700;margin-top:20px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.err{color:#c0392b;font-size:13px;margin-top:12px;min-height:18px}
+.switch{font-size:13px;color:#777;margin-top:16px;text-align:center}
+.switch a{color:#f2762e;cursor:pointer;font-weight:600}
+/* app */
+header{display:flex;align-items:center;gap:16px;padding:16px 24px;background:#fff;border-bottom:1px solid #e5ded2;flex-wrap:wrap}
+header .logo{width:40px;height:40px;margin:0;border-radius:12px}
+header h1{font-size:19px}header .tag{margin:0;font-size:12px}
+.search{flex:1;min-width:180px;max-width:420px;margin-left:auto}
+.newBtn{background:#f2762e;color:#fff;border:0;border-radius:16px;padding:11px 18px;font-weight:700}
+.userBox{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.logout{background:none;border:1px solid #ddd5c6;border-radius:16px;padding:8px 14px}
+main{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;padding:20px 24px;max-width:1500px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid #e5ded2;border-radius:16px;padding:20px}
+.presetName{font-size:22px;font-weight:800}
+.meta{color:#777;font-size:13px;margin:4px 0 14px}
+.monitor{background:#1c1c22;border-radius:16px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.monitor .cap{color:#fff;font-size:clamp(18px,3vw,34px);font-weight:800;text-align:center;padding:20px;line-height:1.4}
+.monitor .cap b{color:#f2762e}
+.play{position:absolute;bottom:16px;left:16px;width:46px;height:46px;border-radius:50%;border:0;background:#f2762e;color:#fff;display:flex;align-items:center;justify-content:center}
+.useBtn{background:#f2762e;color:#fff;border:0;border-radius:16px;padding:12px 22px;font-weight:700;margin-top:16px}
+.stars{display:flex;gap:4px;margin:18px 0 6px}
+.stars button{background:none;border:0;padding:2px}
+.comments{margin-top:16px;border-top:1px solid #eee5d8;padding-top:14px}
+.comment{font-size:14px;padding:8px 0;border-bottom:1px solid #f3eee4}
+.comment b{margin-right:6px}.comment span{color:#999;font-size:12px}
+.commentForm{display:flex;gap:8px;margin-top:12px}
+.commentForm input{flex:1;padding:11px 14px;border:1px solid #ddd5c6;border-radius:16px}
+.commentForm button{background:#222;color:#fff;border:0;border-radius:16px;padding:0 18px;font-weight:600}
+.chips{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.chip{border:1px solid #ddd5c6;background:#fbf9f5;border-radius:16px;padding:7px 16px;font-size:13px;font-weight:600}
+.chip.on{background:#f2762e;color:#fff;border-color:#f2762e}
+.preset{display:flex;gap:14px;padding:14px;border:1px solid #e5ded2;border-radius:16px;margin-bottom:12px;cursor:pointer;background:#fff}
+.preset.sel{border-color:#f2762e}
+.thumb{width:84px;height:60px;border-radius:12px;background:#2a2a33;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;font-size:13px;text-align:center;padding:4px}
+.preset h3{font-size:15px}.preset p{font-size:12px;color:#888;margin-top:3px}
+.pill{margin-left:auto;align-self:flex-start;background:#f2762e;color:#fff;font-size:11px;font-weight:700;border-radius:16px;padding:4px 10px}
+dialog{border:1px solid #e5ded2;border-radius:16px;padding:26px;width:420px;max-width:92vw;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:12px 22px;border-radius:16px;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="loginView">
+  <div class="card">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></div>
+    <h1>Office Tools Together</h1>
+    <p class="tag">সবার বানানো, সবার জন্য</p>
+    <label>Name</label>
+    <input class="field" id="loginName" autocomplete="username" maxlength="40">
+    <label>Password</label>
+    <input class="field" id="loginPass" type="password" autocomplete="current-password" maxlength="128">
+    <div class="err" id="loginErr"></div>
+    <button class="btn" id="loginBtn">Login</button>
+    <p class="switch" id="switchText">New here? <a id="switchLink">Create account</a></p>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="appView" class="hide">
+  <header>
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></div>
+    <div><h1>Office Tools Together</h1><p class="tag">সবার বানানো, সবার জন্য</p></div>
+    <input class="field search" id="search" placeholder="Search presets..." maxlength="60">
+    <button class="newBtn" id="newBtn">+ New Preset</button>
+    <div class="userBox"><span id="userName"></span><button class="logout" id="logoutBtn">Logout</button></div>
+  </header>
+  <main>
+    <div class="panel">
+      <div class="presetName" id="pvName"></div>
+      <div class="meta" id="pvMeta"></div>
+      <div class="monitor">
+        <div class="cap" id="pvCap"></div>
+        <button class="play" id="playBtn" aria-label="Play preview"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></button>
+      </div>
+      <button class="useBtn" id="useBtn">Use Preset</button>
+      <div class="stars" id="stars"></div>
+      <div class="meta" id="rateMeta"></div>
+      <div class="comments">
+        <b>Comments</b>
+        <div id="commentList"></div>
+        <div class="commentForm">
+          <input id="commentInput" placeholder="Write a comment..." maxlength="500">
+          <button id="commentBtn">Post</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="chips" id="chips"></div>
+      <div id="presetList"></div>
+    </div>
+  </main>
+</section>
+
+<dialog id="newDialog">
+  <h2 style="font-size:19px">New Preset</h2>
+  <label>Preset name</label>
+  <input class="field" id="npName" maxlength="60">
+  <label>Category</label>
+  <select class="field" id="npCat"><option>Caption</option><option>Ad</option><option>Visual</option><option>Audio</option><option>Other</option></select>
+  <label>Preview text</label>
+  <textarea class="field" id="npText" rows="3" maxlength="200"></textarea>
+  <div class="err" id="npErr"></div>
+  <button class="btn" id="npSave">Save Preset</button>
+  <button class="btn" id="npCancel" style="background:#eee5d8;color:#222">Cancel</button>
+</dialog>
+
+<script type="module">
+/* ===== Firebase config: paste your project config here =====
+   Firebase Console > Project settings > Your apps > Web app.
+   This config is a public identifier, not a secret.
+   Safety comes from Firestore rules (firestore.rules) + Firebase Auth. */
+const firebaseConfig = {apiKey:"AIzaSyDAzNrTvUIWvhD-_gCnOZ92wBcit_404OY",authDomain:"office-tools-together.firebaseapp.com",projectId:"office-tools-together",storageBucket:"office-tools-together.firebasestorage.app",messagingSenderId:"701353359071",appId:"1:701353359071:web:ba29772b8f1af9021adb6a"};
+
+const SAMPLES=[
+ {id:'s1',name:'Sohoj Caption',by:'Nasheed',cat:'Caption',uses:126,rating:4.8,rates:32,text:'ঢাকার রাস্তায় <b>আজও</b> যানজট'},
+ {id:'s2',name:'Trimmer Ad',by:'Nasheed',cat:'Ad',uses:84,rating:4.6,rates:21,text:'এক চার্জে <b>৯০ মিনিট</b>'},
+ {id:'s3',name:'Segment Visual',by:'Siyam',cat:'Visual',uses:57,rating:4.9,rates:18,text:'ভাড়া বাড়লো <b>কার লাভ?</b>'},
+ {id:'s4',name:'SRT Fixer',by:'Nadim',cat:'Caption',uses:43,rating:4.5,rates:12,text:'সময় ঠিক, <b>লেখা ঠিক</b>'}
+];
+const $=id=>document.getElementById(id);
+let presets=[...SAMPLES],sel=presets[0],user=null,cat='All',mode='login';
+let comments={s1:[{by:'Siyam',text:'Caption timing একদম ঠিকঠাক।',at:'today'}]};
+
+/* ---------- security helpers ---------- */
+// 1) Login attempt rate limit: 5 fails -> lock 5 minutes (client side;
+///   Firebase Auth also throttles server-side with auth/too-many-requests)
+function loginLocked(){
+  const t=JSON.parse(localStorage.getItem('ott_lock')||'{"n":0,"until":0}');
+  return t.until>Date.now()?Math.ceil((t.until-Date.now())/1000):0;
+}
+function loginFailed(){
+  const t=JSON.parse(localStorage.getItem('ott_lock')||'{"n":0,"until":0}');
+  t.n++; if(t.n>=5){t.until=Date.now()+5*60*1000;t.n=0;}
+  localStorage.setItem('ott_lock',JSON.stringify(t));
+}
+function loginOk(){localStorage.removeItem('ott_lock');}
+// 2) Password hash: Firebase Auth stores passwords hashed server-side.
+//    Demo mode (no Firebase config) hashes with SHA-256 + salt, never plain.
+async function hashPass(name,pass){
+  const data=new TextEncoder().encode('ott:'+name.toLowerCase()+':'+pass);
+  const buf=await crypto.subtle.digest('SHA-256',data);
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+// 3) Validation: checked here AND in Firestore rules (backend)
+const validName=n=>/^[A-Za-z0-9_ .\-]{2,40}$/.test(n.trim());
+const validPass=p=>p.length>=6&&p.length<=128;
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Firebase (5: auth by Firebase, not hand-built) ---------- */
+let auth=null,db=null,FB=null;
+if(firebaseConfig){
+  const app=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+  const au=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+  const fs=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+  FB={...au,...fs};
+  const a=app.initializeApp(firebaseConfig);
+  auth=au.getAuth(a); db=fs.getFirestore(a);
+}
+const emailOf=name=>name.trim().toLowerCase().replace(/[^a-z0-9]+/g,'.')+'@office-tools.local';
+
+async function doAuth(){
+  const name=$('loginName').value.trim(),pass=$('loginPass').value;
+  const lock=loginLocked();
+  if(lock){$('loginErr').textContent=`Too many attempts. Try again in ${lock}s.`;return;}
+  if(!validName(name)||!validPass(pass)){
+    // 4) Generic error: never reveal which field is wrong
+    $('loginErr').textContent='Name or password is incorrect.';return;
+  }
+  $('loginBtn').disabled=true;
+  try{
+    if(auth){
+      const cred=mode==='login'
+        ? await FB.signInWithEmailAndPassword(auth,emailOf(name),pass)
+        : await FB.createUserWithEmailAndPassword(auth,emailOf(name),pass);
+      user={name,uid:cred.user.uid};
+      await loadCloud();
+    }else{
+      // demo mode
+      const users=JSON.parse(localStorage.getItem('ott_users')||'{}');
+      const h=await hashPass(name,pass),key=name.toLowerCase();
+      if(mode==='signup'){
+        if(users[key])throw new Error('exists');
+        users[key]={name,hash:h};localStorage.setItem('ott_users',JSON.stringify(users));
+      }else{
+        if(!users[key]||users[key].hash!==h)throw new Error('bad');
+      }
+      user={name:users[key].name,uid:key};
+      const saved=JSON.parse(localStorage.getItem('ott_presets')||'[]');
+      presets=[...SAMPLES,...saved];
+      comments=JSON.parse(localStorage.getItem('ott_comments')||JSON.stringify(comments));
+    }
+    loginOk();showApp();
+  }catch(e){
+    loginFailed();
+    $('loginErr').textContent='Name or password is incorrect.'; // generic, always
+  }finally{$('loginBtn').disabled=false;}
+}
+
+async function loadCloud(){
+  const snap=await FB.getDocs(FB.collection(db,'presets'));
+  const cloud=snap.docs.map(d=>({id:d.id,...d.data()}));
+  presets=[...SAMPLES,...cloud];
+  const cs=await FB.getDocs(FB.collection(db,'comments'));
+  comments={};cs.forEach(d=>{const c=d.data();(comments[c.presetId]??=[]).push(c);});
+}
+
+function showApp(){
+  $('loginView').classList.add('hide');$('appView').classList.remove('hide');
+  $('userName').textContent=user.name;renderChips();renderList();select(sel);
+}
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.append(t);setTimeout(()=>t.remove(),2600);
+}
+
+/* ---------- UI ---------- */
+function renderChips(){
+  const cats=['All',...new Set(presets.map(p=>p.cat))];
+  $('chips').innerHTML=cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderChips();renderList();});
+}
+function renderList(){
+  const q=$('search').value.toLowerCase();
+  const list=presets.filter(p=>(cat==='All'||p.cat===cat)&&(p.name.toLowerCase().includes(q)||p.by.toLowerCase().includes(q)));
+  $('presetList').innerHTML=list.length?list.map(p=>`
+    <div class="preset ${p.id===sel.id?'sel':''}" data-id="${p.id}">
+      <div class="thumb">${esc(p.name.split(' ')[0])}</div>
+      <div><h3>${esc(p.name)}</h3><p>by ${esc(p.by)} · ★ ${p.rating.toFixed(1)} · ${p.uses} uses</p></div>
+      ${p.id===sel.id?'<span class="pill">Preview</span>':''}
+    </div>`).join(''):'<p style="color:#888;font-size:14px">No presets found.</p>';
+  document.querySelectorAll('.preset').forEach(el=>el.onclick=()=>select(presets.find(p=>p.id===el.dataset.id)));
+}
+function select(p){
+  sel=p;
+  $('pvName').textContent=p.name;
+  $('pvMeta').textContent=`by ${p.by} · ★ ${p.rating.toFixed(1)} · ${p.uses} uses · ${p.cat}`;
+  $('pvCap').innerHTML=p.text.replace(/<(?!\/?b>)/g,'&lt;');
+  renderStars();renderComments();renderList();
+}
+function renderStars(my=0){
+  $('stars').innerHTML=[1,2,3,4,5].map(i=>`
+    <button data-r="${i}" aria-label="${i} star">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="${i<=my?'#f2762e':'none'}" stroke="#f2762e" stroke-width="1.8"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+    </button>`).join('');
+  $('rateMeta').textContent=`${sel.rates} ratings`;
+  document.querySelectorAll('#stars button').forEach(b=>b.onclick=async()=>{
+    const r=+b.dataset.r;
+    sel.rating=(sel.rating*sel.rates+r)/(sel.rates+1);sel.rates++;
+    renderStars(r);select(sel);toast('Thanks for rating');
+    if(db&&!sel.id.startsWith('s')){
+      await FB.updateDoc(FB.doc(db,'presets',sel.id),{rating:sel.rating,rates:sel.rates});
+    }
+  });
+}
+function renderComments(){
+  const list=comments[sel.id]||[];
+  $('commentList').innerHTML=list.length?list.map(c=>
+    `<div class="comment"><b>${esc(c.by)}</b>${esc(c.text)} <span>${esc(c.at||'')}</span></div>`).join('')
+    :'<p style="color:#888;font-size:14px;padding:8px 0">No comments yet.</p>';
+}
+
+$('loginBtn').onclick=doAuth;
+$('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+function toggleMode(){
+  mode=mode==='login'?'signup':'login';
+  $('loginBtn').textContent=mode==='login'?'Login':'Create account';
+  $('switchText').innerHTML=mode==='login'
+    ?'New here? <a>Create account</a>'
+    :'Already have an account? <a>Login</a>';
+  document.querySelector('#switchText a').onclick=toggleMode;
+}
+$('switchLink').onclick=toggleMode;
+$('logoutBtn').onclick=async()=>{
+  if(auth)await FB.signOut(auth);
+  location.reload();
+};
+$('search').oninput=renderList;
+$('playBtn').onclick=()=>toast('Preview playing: '+sel.name);
+$('useBtn').onclick=async()=>{
+  sel.uses++;select(sel);toast('Preset saved to your workspace: '+sel.name);
+  if(db&&!sel.id.startsWith('s')){
+    await FB.updateDoc(FB.doc(db,'presets',sel.id),{uses:sel.uses});
+  }
+};
+$('commentBtn').onclick=async()=>{
+  const text=$('commentInput').value.trim();
+  if(!text||text.length>500)return;
+  const c={by:user.name,text,at:'now',presetId:sel.id};
+  (comments[sel.id]??=[]).push(c);
+  $('commentInput').value='';renderComments();
+  if(db)await FB.addDoc(FB.collection(db,'comments'),{...c,uid:user.uid,createdAt:FB.serverTimestamp()});
+  else localStorage.setItem('ott_comments',JSON.stringify(comments));
+};
+$('newBtn').onclick=()=>$('newDialog').showModal();
+$('npCancel').onclick=()=>$('newDialog').close();
+$('npSave').onclick=async()=>{
+  const name=$('npName').value.trim(),text=$('npText').value.trim(),c=$('npCat').value;
+  if(name.length<2||name.length>60||!text||text.length>200){
+    $('npErr').textContent='Name (2-60) and preview text are required.';return;
+  }
+  const p={id:'p'+Date.now(),name,by:user.name,cat:c,uses:0,rating:0,rates:0,text:esc(text)};
+  presets.push(p);
+  if(db){
+    const ref=await FB.addDoc(FB.collection(db,'presets'),
+      {name,by:user.name,cat:c,uses:0,rating:0,rates:0,text:p.text,uid:user.uid,createdAt:FB.serverTimestamp()});
+    p.id=ref.id;
+  }else{
+    const saved=JSON.parse(localStorage.getItem('ott_presets')||'[]');
+    saved.push(p);localStorage.setItem('ott_presets',JSON.stringify(saved));
+  }
+  $('newDialog').close();renderChips();select(p);toast('Preset saved: '+name);
+};
+</script>
+</body>
+</html>
