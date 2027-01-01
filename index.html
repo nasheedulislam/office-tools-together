@@ -135,15 +135,9 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
    Safety comes from Firestore rules (firestore.rules) + Firebase Auth. */
 const firebaseConfig = {apiKey:"AIzaSyDAzNrTvUIWvhD-_gCnOZ92wBcit_404OY",authDomain:"office-tools-together.firebaseapp.com",projectId:"office-tools-together",storageBucket:"office-tools-together.firebasestorage.app",messagingSenderId:"701353359071",appId:"1:701353359071:web:ba29772b8f1af9021adb6a"};
 
-const SAMPLES=[
- {id:'s1',name:'Sohoj Caption',by:'Nasheed',cat:'Caption',uses:126,rating:4.8,rates:32,text:'ঢাকার রাস্তায় <b>আজও</b> যানজট'},
- {id:'s2',name:'Trimmer Ad',by:'Nasheed',cat:'Ad',uses:84,rating:4.6,rates:21,text:'এক চার্জে <b>৯০ মিনিট</b>'},
- {id:'s3',name:'Segment Visual',by:'Siyam',cat:'Visual',uses:57,rating:4.9,rates:18,text:'ভাড়া বাড়লো <b>কার লাভ?</b>'},
- {id:'s4',name:'SRT Fixer',by:'Nadim',cat:'Caption',uses:43,rating:4.5,rates:12,text:'সময় ঠিক, <b>লেখা ঠিক</b>'}
-];
 const $=id=>document.getElementById(id);
-let presets=[...SAMPLES],sel=presets[0],user=null,cat='All',mode='login';
-let comments={s1:[{by:'Siyam',text:'Caption timing একদম ঠিকঠাক।',at:'today'}]};
+let presets=[],sel=null,user=null,cat='All',mode='login';
+let comments={};
 
 /* ---------- security helpers ---------- */
 // 1) Login attempt rate limit: 5 fails -> lock 5 minutes (client side;
@@ -210,7 +204,7 @@ async function doAuth(){
       }
       user={name:users[key].name,uid:key};
       const saved=JSON.parse(localStorage.getItem('ott_presets')||'[]');
-      presets=[...SAMPLES,...saved];
+      presets=[...saved];
       comments=JSON.parse(localStorage.getItem('ott_comments')||JSON.stringify(comments));
     }
     loginOk();showApp();
@@ -223,14 +217,14 @@ async function doAuth(){
 async function loadCloud(){
   const snap=await FB.getDocs(FB.collection(db,'presets'));
   const cloud=snap.docs.map(d=>({id:d.id,...d.data()}));
-  presets=[...SAMPLES,...cloud];
+  presets=[...cloud];
   const cs=await FB.getDocs(FB.collection(db,'comments'));
   comments={};cs.forEach(d=>{const c=d.data();(comments[c.presetId]??=[]).push(c);});
 }
 
 function showApp(){
   $('loginView').classList.add('hide');$('appView').classList.remove('hide');
-  $('userName').textContent=user.name;renderChips();renderList();select(sel);
+  $('userName').textContent=user.name;renderChips();select(presets[0]||null);
 }
 function toast(msg){
   const t=document.createElement('div');t.className='toast';t.textContent=msg;
@@ -247,37 +241,40 @@ function renderList(){
   const q=$('search').value.toLowerCase();
   const list=presets.filter(p=>(cat==='All'||p.cat===cat)&&(p.name.toLowerCase().includes(q)||p.by.toLowerCase().includes(q)));
   $('presetList').innerHTML=list.length?list.map(p=>`
-    <div class="preset ${p.id===sel.id?'sel':''}" data-id="${p.id}">
+    <div class="preset ${p.id===sel?.id?'sel':''}" data-id="${p.id}">
       <div class="thumb">${esc(p.name.split(' ')[0])}</div>
       <div><h3>${esc(p.name)}</h3><p>by ${esc(p.by)} · ★ ${p.rating.toFixed(1)} · ${p.uses} uses</p></div>
-      ${p.id===sel.id?'<span class="pill">Preview</span>':''}
-    </div>`).join(''):'<p style="color:#888;font-size:14px">No presets found.</p>';
+      ${p.id===sel?.id?'<span class="pill">Preview</span>':''}
+    </div>`).join(''):`<p style="color:#888;font-size:14px">${presets.length?'No presets found.':'No presets yet'}</p>`;
   document.querySelectorAll('.preset').forEach(el=>el.onclick=()=>select(presets.find(p=>p.id===el.dataset.id)));
 }
 function select(p){
-  sel=p;
-  $('pvName').textContent=p.name;
-  $('pvMeta').textContent=`by ${p.by} · ★ ${p.rating.toFixed(1)} · ${p.uses} uses · ${p.cat}`;
-  $('pvCap').innerHTML=p.text.replace(/<(?!\/?b>)/g,'&lt;');
+  sel=p||null;
+  $('pvName').textContent=sel?sel.name:'No presets yet';
+  $('pvMeta').textContent=sel?`by ${sel.by} · ★ ${(sel.rating||0).toFixed(1)} · ${sel.uses||0} uses · ${sel.cat}`:'';
+  $('pvCap').innerHTML=sel?(sel.text||'').replace(/<(?!\/?b>)/g,'&lt;'):'';
+  $('playBtn').disabled=!sel;$('useBtn').disabled=!sel;
+  $('commentInput').disabled=!sel;$('commentBtn').disabled=!sel;
   renderStars();renderComments();renderList();
 }
 function renderStars(my=0){
+  if(!sel){$('stars').innerHTML='';$('rateMeta').textContent='';return;}
   $('stars').innerHTML=[1,2,3,4,5].map(i=>`
     <button data-r="${i}" aria-label="${i} star">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="${i<=my?'#f2762e':'none'}" stroke="#f2762e" stroke-width="1.8"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
     </button>`).join('');
-  $('rateMeta').textContent=`${sel.rates} ratings`;
+  $('rateMeta').textContent=`${sel.rates||0} ratings`;
   document.querySelectorAll('#stars button').forEach(b=>b.onclick=async()=>{
     const r=+b.dataset.r;
-    sel.rating=(sel.rating*sel.rates+r)/(sel.rates+1);sel.rates++;
+    sel.rating=((sel.rating||0)*(sel.rates||0)+r)/((sel.rates||0)+1);sel.rates=(sel.rates||0)+1;
     renderStars(r);select(sel);toast('Thanks for rating');
-    if(db&&!sel.id.startsWith('s')){
+    if(db){
       await FB.updateDoc(FB.doc(db,'presets',sel.id),{rating:sel.rating,rates:sel.rates});
     }
   });
 }
 function renderComments(){
-  const list=comments[sel.id]||[];
+  const list=sel?(comments[sel.id]||[]):[];
   $('commentList').innerHTML=list.length?list.map(c=>
     `<div class="comment"><b>${esc(c.by)}</b>${esc(c.text)} <span>${esc(c.at||'')}</span></div>`).join('')
     :'<p style="color:#888;font-size:14px;padding:8px 0">No comments yet.</p>';
@@ -299,14 +296,16 @@ $('logoutBtn').onclick=async()=>{
   location.reload();
 };
 $('search').oninput=renderList;
-$('playBtn').onclick=()=>toast('Preview playing: '+sel.name);
+$('playBtn').onclick=()=>{if(sel)toast('Preview playing: '+sel.name);};
 $('useBtn').onclick=async()=>{
-  sel.uses++;select(sel);toast('Preset saved to your workspace: '+sel.name);
-  if(db&&!sel.id.startsWith('s')){
+  if(!sel)return;
+  sel.uses=(sel.uses||0)+1;select(sel);toast('Preset saved to your workspace: '+sel.name);
+  if(db){
     await FB.updateDoc(FB.doc(db,'presets',sel.id),{uses:sel.uses});
   }
 };
 $('commentBtn').onclick=async()=>{
+  if(!sel)return;
   const text=$('commentInput').value.trim();
   if(!text||text.length>500)return;
   const c={by:user.name,text,at:'now',presetId:sel.id};
